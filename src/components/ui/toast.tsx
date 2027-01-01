@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { X } from "lucide-react";
+import { useVault } from "@/lib/vault";
 
 interface Toast {
   id: number;
@@ -24,22 +25,24 @@ export function toast(message: string, options: Partial<Omit<Toast, "id" | "mess
 
 export function Toaster() {
   const toasts = useToasts((s) => s.toasts);
+  // Messages name invoices and clients, so none may show on the lock screen.
+  const isOpen = useVault((s) => s.status === "open");
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex flex-col items-center gap-2 md:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 lg:bottom-6"
     >
-      {toasts.map(({ id, message, tone, action }) => (
+      {(isOpen ? toasts : []).map(({ id, message, tone, action }) => (
         <div
           key={id}
-          className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-lg py-2 pl-4 pr-2 text-sm text-white shadow-lg ${tone === "error" ? "bg-danger" : "bg-ink"}`}
+          className={`pointer-events-auto flex max-w-md animate-rise items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2 text-sm text-white shadow-float ${tone === "error" ? "bg-[#98201a]" : "bg-[#17231c] dark:bg-[#2a382f]"}`}
         >
           <span>{message}</span>
           {action && (
             <button
               type="button"
-              className="shrink-0 rounded px-2 py-1 font-extrabold underline underline-offset-2 hover:bg-white/15"
+              className="shrink-0 rounded-lg px-2.5 py-1.5 font-medium text-[#b6f36b] hover:bg-white/10"
               onClick={() => {
                 dismiss(id);
                 action.onClick();
@@ -51,7 +54,7 @@ export function Toaster() {
           <button
             type="button"
             aria-label="Dismiss"
-            className="shrink-0 rounded p-1 hover:bg-white/15"
+            className="shrink-0 rounded-lg p-1.5 hover:bg-white/10"
             onClick={() => dismiss(id)}
           >
             <X className="size-4" aria-hidden />

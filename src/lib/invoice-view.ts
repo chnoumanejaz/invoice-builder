@@ -112,10 +112,26 @@ export function buildInvoiceView(invoice: Invoice, logos: Record<string, string>
     taxLabel,
     rows,
     columns: {
-      quantity: columnWidth("Quantity", rows.map((r) => r.quantity), 57),
-      unitPrice: columnWidth("Unit Price", rows.map((r) => r.unitPrice), 61),
-      tax: columnWidth(taxLabel, rows.map((r) => r.tax), 31),
-      total: columnWidth("Total", rows.map((r) => r.total), 59),
+      quantity: columnWidth(
+        "Quantity",
+        rows.map((r) => r.quantity),
+        57,
+      ),
+      unitPrice: columnWidth(
+        "Unit Price",
+        rows.map((r) => r.unitPrice),
+        61,
+      ),
+      tax: columnWidth(
+        taxLabel,
+        rows.map((r) => r.tax),
+        31,
+      ),
+      total: columnWidth(
+        "Total",
+        rows.map((r) => r.total),
+        59,
+      ),
     },
     summary,
     blocks: [
@@ -142,6 +158,9 @@ export function clientLabel(client: Invoice["client"]): string {
 }
 
 export function invoiceFileName(number: string): string {
-  const safe = number.trim().replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[-.]+|-+$/g, "");
+  const safe = number
+    .trim()
+    .replace(/[^\p{L}\p{N}._-]+/gu, "-")
+    .replace(/^[-.]+|-+$/g, "");
   return `Invoice-${safe || "draft"}.pdf`;
 }

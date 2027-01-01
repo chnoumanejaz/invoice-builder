@@ -1,8 +1,19 @@
 "use client";
 
 import { useDeferredValue, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Download, Lock, Printer, RefreshCw, Send } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  Download,
+  Eye,
+  Lock,
+  Pencil,
+  Printer,
+  RefreshCw,
+  Send,
+} from "lucide-react";
 import { CurrencyOptions } from "@/components/CurrencyOptions";
 import { InvoiceMenu } from "@/components/invoice/InvoiceTable";
 import { InvoicePreview } from "@/components/invoice/InvoicePreview";
@@ -14,14 +25,18 @@ import {
   Card,
   IconButton,
   SelectField,
+  Switch,
   TextAreaField,
   TextField,
   cx,
 } from "@/components/ui/controls";
-import { addDays, daysBetween, isIsoDate } from "@/lib/dates";
+import { calculateInvoice } from "@/lib/calc";
+import { addDays, dayOfMonth, daysBetween, isIsoDate } from "@/lib/dates";
 import { senderFrom } from "@/lib/defaults";
 import { unprintableCharacters } from "@/lib/font-coverage";
 import { buildInvoiceView, displayStatus } from "@/lib/invoice-view";
+import { formatMoney } from "@/lib/money";
+import { nextRepeatDate } from "@/lib/repeat";
 import type { Invoice } from "@/lib/schema";
 import { useStore } from "@/lib/store";
 import { ClientPicker } from "./ClientPicker";
@@ -39,7 +54,8 @@ export function InvoiceEditor({ invoice }: { invoice: Invoice }) {
     ),
   );
   const [unlocked, setUnlocked] = useState(false);
-  const [tab, setTab] = useState<"edit" | "preview">("edit");
+  /** Below the width that fits both, one of form and preview shows. */
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const view = buildInvoiceView(useDeferredValue(invoice), logos);
   const unprintable = unprintableCharacters(view);
   const patch = (change: Partial<Invoice>) => updateInvoice(invoice.id, change);
@@ -50,71 +66,81 @@ export function InvoiceEditor({ invoice }: { invoice: Invoice }) {
     if (!isIsoDate(issueDate)) return;
     // Keep the same payment period when the issue date moves.
     const gap = Math.max(0, daysBetween(invoice.issueDate, invoice.dueDate));
-    patch({ issueDate, dueDate: addDays(issueDate, gap) });
+    patch({
+      issueDate,
+      dueDate: addDays(issueDate, gap),
+      repeat: invoice.repeat && { day: dayOfMonth(issueDate) },
+    });
   };
 
-  return (
-    <div className="mx-auto max-w-[90rem]">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-extrabold">Invoice {invoice.number}</h1>
-          <StatusBadge status={displayStatus(invoice)} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {invoice.status === "draft" && (
-            <Button variant="secondary" onClick={() => actions.setStatus(invoice, "sent")}>
-              <Send className="size-4" aria-hidden />
-              Mark as sent
-            </Button>
-          )}
-          {invoice.status === "sent" && (
-            <Button variant="secondary" onClick={() => actions.setStatus(invoice, "paid")}>
-              <Check className="size-4" aria-hidden />
-              Mark as paid
-            </Button>
-          )}
-          <Button onClick={() => downloadInvoice(invoice)}>
-            <Download className="size-4" aria-hidden />
-            Download PDF
-          </Button>
-          <IconButton label="Print" className="max-sm:hidden" onClick={() => printInvoice(invoice)}>
-            <Printer className="size-5" aria-hidden />
-          </IconButton>
-          <InvoiceMenu invoice={invoice} onDeleted={() => router.push("/invoices")} />
-        </div>
-      </div>
+  const toggleRepeat = (isOn: boolean) =>
+    patch({ repeat: isOn ? { day: dayOfMonth(invoice.issueDate) } : null });
+  const nextDate = nextRepeatDate(invoice);
 
-      <div className="mb-4 grid grid-cols-2 rounded-lg bg-band p-1 xl:hidden">
-        {(["edit", "preview"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
-            className={cx("rounded-md py-2 text-sm", tab === name ? "bg-surface" : "text-muted")}
-          >
-            {name === "edit" ? "Edit" : "Preview"}
-          </button>
-        ))}
+  return (
+    <div className="mx-auto max-w-[92rem]">
+      <div className="mb-5 lg:mb-6">
+        <Link
+          href="/invoices"
+          className="-ml-1 mb-1 inline-flex min-h-10 items-center gap-1 pr-2 text-sm text-muted hover:text-ink"
+        >
+          <ChevronLeft className="size-4" aria-hidden />
+          Invoices
+        </Link>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+              Invoice {invoice.number}
+            </h1>
+            <StatusBadge status={displayStatus(invoice)} />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {invoice.status !== "paid" && (
+              <Button
+                variant="secondary"
+                className="max-sm:hidden"
+                onClick={() =>
+                  actions.setStatus(invoice, invoice.status === "draft" ? "sent" : "paid")
+                }
+              >
+                {invoice.status === "draft" ? (
+                  <Send className="size-4" aria-hidden />
+                ) : (
+                  <Check className="size-4" aria-hidden />
+                )}
+                {invoice.status === "draft" ? "Mark as sent" : "Mark as paid"}
+              </Button>
+            )}
+            <Button className="max-lg:hidden" onClick={() => downloadInvoice(invoice)}>
+              <Download className="size-4" aria-hidden />
+              Download PDF
+            </Button>
+            <IconButton
+              label="Print"
+              className="max-sm:hidden"
+              onClick={() => printInvoice(invoice)}
+            >
+              <Printer className="size-5" aria-hidden />
+            </IconButton>
+            <InvoiceMenu invoice={invoice} onDeleted={() => router.push("/invoices")} />
+          </div>
+        </div>
       </div>
 
       {unprintable.length > 0 && (
-        <p
-          role="alert"
-          className="mb-4 rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning"
-        >
+        <p role="alert" className="mb-4 rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
           The PDF font does not include {unprintable.slice(0, 12).join(" ")}
           {unprintable.length > 12 && " and others"}, so the PDF will leave{" "}
           {unprintable.length === 1 ? "it" : "them"} out. Latin, Greek and Cyrillic text works.
         </p>
       )}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className={cx("min-w-0", tab !== "edit" && "max-xl:hidden")}>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] xl:gap-8">
+        <div className={cx("grid min-w-0 gap-4", isPreviewing && "max-xl:hidden")}>
           {isLocked && (
-            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-band px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sunken px-4 py-3 text-sm">
               <Lock className="size-4 shrink-0" aria-hidden />
-              <p className="flex-1">
+              <p className="flex-1 basis-48">
                 This invoice is marked as {invoice.status}, so it is locked against accidental
                 changes.
               </p>
@@ -123,12 +149,13 @@ export function InvoiceEditor({ invoice }: { invoice: Invoice }) {
               </Button>
             </div>
           )}
+          {invoice.status === "draft" && <SenderNotice invoice={invoice} />}
           {invoice.status === "paid" && invoice.paidDate && (
-            <Card className="mb-4">
+            <Card>
               <TextField
                 label="Paid on"
                 type="date"
-                className="max-w-56"
+                className="sm:max-w-56"
                 value={invoice.paidDate}
                 onValue={(paidDate) => isIsoDate(paidDate) && patch({ paidDate })}
               />
@@ -136,8 +163,7 @@ export function InvoiceEditor({ invoice }: { invoice: Invoice }) {
           )}
           <fieldset disabled={isLocked} className="grid min-w-0 gap-4">
             <legend className="sr-only">Invoice details</legend>
-            {invoice.status === "draft" && <SenderNotice invoice={invoice} />}
-            <Card>
+            <Card title="Details">
               <div className="grid gap-4 sm:grid-cols-2">
                 <ClientPicker invoice={invoice} onChange={patch} />
                 <TextField
@@ -199,9 +225,56 @@ export function InvoiceEditor({ invoice }: { invoice: Invoice }) {
               </div>
             </Card>
           </fieldset>
+          {/* Outside the locked fields: a sent invoice can still start a series. */}
+          <Card>
+            <Switch
+              label="Repeat monthly"
+              hint={
+                nextDate
+                  ? `On ${nextDate} the next invoice will be ready to create on your dashboard.`
+                  : "Get a ready-made copy on your dashboard each month."
+              }
+              checked={invoice.repeat !== null}
+              onChecked={toggleRepeat}
+            />
+          </Card>
         </div>
-        <div className={cx("min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto", tab !== "preview" && "max-xl:hidden")}>
+        <div
+          className={cx(
+            "min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:rounded-3xl xl:bg-sunken xl:p-6",
+            !isPreviewing && "max-xl:hidden",
+          )}
+        >
           <InvoicePreview view={view} />
+        </div>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-lg lg:left-60 xl:hidden">
+        <div className="mx-auto flex max-w-2xl items-center gap-2">
+          <p className="min-w-0 flex-1">
+            <span className="block text-xs text-muted">Total</span>
+            <span className="block truncate font-semibold tabular-nums">
+              {formatMoney(calculateInvoice(invoice).total, invoice.currency)}
+            </span>
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setIsPreviewing(!isPreviewing);
+              window.scrollTo({ top: 0 });
+            }}
+          >
+            {isPreviewing ? (
+              <Pencil className="size-4" aria-hidden />
+            ) : (
+              <Eye className="size-4" aria-hidden />
+            )}
+            {isPreviewing ? "Edit" : "Preview"}
+          </Button>
+          <Button aria-label="Download PDF" onClick={() => downloadInvoice(invoice)}>
+            <Download className="size-4" aria-hidden />
+            PDF
+          </Button>
         </div>
       </div>
     </div>
@@ -220,8 +293,8 @@ function SenderNotice({ invoice }: { invoice: Invoice }) {
   if (isCurrent) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg bg-info-soft px-4 py-3 text-sm text-info">
-      <p className="flex-1">Your saved details changed after this draft was made.</p>
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-info-soft px-4 py-3 text-sm text-info">
+      <p className="flex-1 basis-48">Your saved details changed after this draft was made.</p>
       <Button
         size="sm"
         variant="secondary"

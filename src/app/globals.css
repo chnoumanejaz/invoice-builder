@@ -1,42 +1,138 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-lato), system-ui, sans-serif;
-  --color-canvas: #f3f5f6;
-  --color-surface: #ffffff;
-  --color-ink: #1c2329;
-  --color-muted: #5b666f;
-  --color-line: #dce1e5;
-  --color-field: #b9c2c9;
-  --color-band: #e8ecef;
-  --color-primary: #24404f;
-  --color-primary-hover: #1a303c;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-success: #1b6e45;
-  --color-success-soft: #e4f3ea;
-  --color-info: #1f5a9c;
-  --color-info-soft: #e6effa;
-  --color-warning: #7a4d05;
-  --color-warning-soft: #fdf3dc;
-}
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* Colors: a deep green ink, a lime accent, and neutrals tinted toward it. */
 :root {
   color-scheme: light;
+  --canvas: #f3f6f3;
+  --surface: #ffffff;
+  --sunken: #e9eeea;
+  --line: #dde5df;
+  --field: #bfcbc3;
+  --ink: #0f1a14;
+  --muted: #55635a;
+  --primary: #12382a;
+  --primary-hover: #1c4d3b;
+  --on-primary: #ffffff;
+  --link: #17603f;
+  --hero: #12382a;
+  --on-hero: #f2f8f4;
+  --hero-muted: #a9c6b7;
+  --lime: #b6f36b;
+  --on-lime: #12240a;
+  --danger: #b3261e;
+  --danger-soft: #fce9e7;
+  --success: #17663f;
+  --success-soft: #dcf3e3;
+  --info: #1d56a6;
+  --info-soft: #e3edfb;
+  --warning: #7a4d05;
+  --warning-soft: #fbf0d6;
+  --shade: 15 26 20;
 }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #0a0f0c;
+  --surface: #121915;
+  --sunken: #1d2721;
+  --line: #243029;
+  --field: #3a4a41;
+  --ink: #eaf2ed;
+  --muted: #98a89e;
+  --primary: #b6f36b;
+  --primary-hover: #c8fa8b;
+  --on-primary: #12240a;
+  --link: #b6f36b;
+  --hero: #163d2e;
+  --danger: #ff9a90;
+  --danger-soft: #3b1b18;
+  --success: #82e2a8;
+  --success-soft: #143624;
+  --info: #9ac0ff;
+  --info-soft: #182b47;
+  --warning: #f2c870;
+  --warning-soft: #362a12;
+  --shade: 0 0 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui), var(--font-ui-ext), system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-link: var(--link);
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-hero-muted: var(--hero-muted);
+  --color-lime: var(--lime);
+  --color-on-lime: var(--on-lime);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --shadow-card: 0 1px 2px rgb(var(--shade) / 0.05);
+  --shadow-float: 0 4px 12px rgb(var(--shade) / 0.1), 0 18px 48px rgb(var(--shade) / 0.18);
+  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-shake: shake 0.36s ease-in-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
 }
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The page behind an open dialog should not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+  }
   button:not(:disabled),
   select:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--link);
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

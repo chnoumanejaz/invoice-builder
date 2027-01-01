@@ -44,15 +44,15 @@ export function Menu({
         id={id}
         popover="auto"
         onToggle={place}
-        className="fixed inset-auto m-0 min-w-44 rounded-lg border border-line bg-surface p-1 text-ink shadow-lg"
+        className="fixed inset-auto m-0 min-w-52 rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-float"
       >
         {items.map((item) => (
           <button
             key={item.label}
             type="button"
             className={cx(
-              "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm hover:bg-canvas",
-              item.danger && "text-danger",
+              "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm hover:bg-sunken",
+              item.danger && "text-danger hover:bg-danger-soft",
             )}
             onClick={() => {
               popover.current?.hidePopover();

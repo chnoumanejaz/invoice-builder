@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { parseNumber, roundTo } from "@/lib/money";
 
 export function cx(...classes: (string | false | null | undefined)[]): string {
@@ -8,20 +9,26 @@ export function cx(...classes: (string | false | null | undefined)[]): string {
 }
 
 const BUTTON_VARIANTS = {
-  primary: "bg-primary text-white hover:bg-primary-hover",
-  secondary: "border border-field bg-surface text-ink hover:bg-canvas",
-  ghost: "text-primary hover:bg-band",
-  danger: "bg-danger text-white hover:opacity-90",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
+  secondary: "border border-field bg-surface text-ink hover:bg-sunken",
+  ghost: "text-muted hover:bg-sunken hover:text-ink",
+  lime: "bg-lime text-on-lime hover:brightness-95",
+  danger: "bg-[#b3261e] text-white hover:bg-[#98201a]",
   dangerGhost: "text-danger hover:bg-danger-soft",
+};
+const BUTTON_SIZES = {
+  sm: "min-h-9 rounded-lg px-3",
+  md: "min-h-11 rounded-xl px-4",
+  lg: "min-h-13 rounded-2xl px-5 text-base",
 };
 
 export function buttonClass(
   variant: keyof typeof BUTTON_VARIANTS = "primary",
-  size: "md" | "sm" = "md",
+  size: keyof typeof BUTTON_SIZES = "md",
 ): string {
   return cx(
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md disabled:cursor-not-allowed disabled:opacity-50",
-    size === "md" ? "min-h-10 px-4 text-sm" : "min-h-8 px-3 text-sm",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100",
+    BUTTON_SIZES[size],
     BUTTON_VARIANTS[variant],
   );
 }
@@ -34,7 +41,7 @@ export function Button({
   ...props
 }: ComponentProps<"button"> & {
   variant?: keyof typeof BUTTON_VARIANTS;
-  size?: "md" | "sm";
+  size?: keyof typeof BUTTON_SIZES;
 }) {
   return <button type={type} className={cx(buttonClass(variant, size), className)} {...props} />;
 }
@@ -50,7 +57,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cx(
-        "inline-flex size-9 items-center justify-center rounded-md text-muted hover:bg-band hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent",
         className,
       )}
       {...props}
@@ -59,7 +66,8 @@ export function IconButton({
 }
 
 export const fieldClass =
-  "min-h-10 w-full min-w-0 rounded-md border border-field bg-surface px-3 py-2 text-base text-ink placeholder:text-muted/70 disabled:border-line disabled:bg-canvas disabled:text-muted md:text-sm";
+  // 16px text on phones, or iOS zooms the page when a field is focused.
+  "min-h-11 w-full min-w-0 rounded-xl border border-field bg-surface px-3.5 py-2.5 text-base text-ink transition-[border-color,box-shadow] placeholder:text-muted/80 hover:border-muted focus:border-link focus:outline-none focus:ring-3 focus:ring-link/20 disabled:border-line disabled:bg-sunken/60 disabled:text-muted md:text-sm";
 
 /** A labelled control. `children` receives the id to put on the input. */
 export function Field({
@@ -81,12 +89,12 @@ export function Field({
   const message = error ?? hint;
   return (
     <div className={cx("min-w-0", className)}>
-      <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1 block text-sm text-muted"}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "mb-1.5 block text-sm font-medium"}>
         {label}
       </label>
       {children({ id, "aria-describedby": message ? `${id}-hint` : undefined })}
       {message && (
-        <p id={`${id}-hint`} className={cx("mt-1 text-sm", error ? "text-danger" : "text-muted")}>
+        <p id={`${id}-hint`} className={cx("mt-1.5 text-sm", error ? "text-danger" : "text-muted")}>
           {message}
         </p>
       )}
@@ -164,16 +172,165 @@ export function SelectField({
   return (
     <Field {...{ label, hint, error, hideLabel, className }}>
       {(control) => (
-        <select
-          {...props}
-          {...control}
-          className={fieldClass}
-          onChange={(event) => onValue(event.target.value)}
-        >
-          {children}
-        </select>
+        <div className="relative">
+          <select
+            {...props}
+            {...control}
+            className={cx(fieldClass, "appearance-none truncate pr-10")}
+            onChange={(event) => onValue(event.target.value)}
+          >
+            {children}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3.5 top-1/2 size-4 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+        </div>
       )}
     </Field>
+  );
+}
+
+export function PasswordField({
+  label,
+  hint,
+  error,
+  onValue,
+  ...props
+}: FieldProps & Omit<ComponentProps<"input">, "onChange"> & { onValue: (value: string) => void }) {
+  const [isVisible, setIsVisible] = useState(false);
+  const Icon = isVisible ? EyeOff : Eye;
+  return (
+    <Field {...{ label, hint, error }}>
+      {(control) => (
+        <div className="relative">
+          <input
+            maxLength={200}
+            {...props}
+            {...control}
+            type={isVisible ? "text" : "password"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-invalid={error ? true : undefined}
+            className={cx(fieldClass, "min-h-13 pr-13 md:text-base", error && "border-danger")}
+            onChange={(event) => onValue(event.target.value)}
+          />
+          <IconButton
+            label={isVisible ? "Hide password" : "Show password"}
+            className="absolute right-1.5 top-1.5"
+            onClick={() => setIsVisible(!isVisible)}
+          >
+            <Icon className="size-5" aria-hidden />
+          </IconButton>
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** Pill-shaped single choice. Scrolls sideways when it does not fit. */
+export function Segmented<T extends string>({
+  label,
+  options,
+  value,
+  onValue,
+}: {
+  label: string;
+  options: { value: T; label: string; count?: number }[];
+  value: T;
+  onValue: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onValue(option.value)}
+          className={cx(
+            "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm transition-colors",
+            option.value === value
+              ? "bg-primary font-medium text-on-primary"
+              : "text-muted hover:bg-sunken hover:text-ink",
+          )}
+        >
+          {option.label}
+          {option.count !== undefined && (
+            <span className="tabular-nums opacity-70">{option.count}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Switch({
+  label,
+  hint,
+  checked,
+  onChecked,
+}: {
+  label: string;
+  hint?: ReactNode;
+  checked: boolean;
+  onChecked: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        {hint && (
+          <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted">
+            {hint}
+          </p>
+        )}
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        onClick={() => onChecked(!checked)}
+        className={cx(
+          "relative flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors after:absolute after:-inset-2",
+          checked ? "border-primary bg-primary" : "border-field bg-sunken",
+        )}
+      >
+        <span
+          className={cx(
+            "size-5 rounded-full transition-transform",
+            checked ? "translate-x-5 bg-on-primary" : "bg-muted",
+          )}
+        />
+      </button>
+    </div>
+  );
+}
+
+/** Initials, to make people in a list easy to tell apart. */
+export function Avatar({ name }: { name: string }) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const initials = words
+    .slice(0, 2)
+    .map((word) => [...word][0].toUpperCase())
+    .join("");
+  return (
+    <span
+      aria-hidden
+      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sunken text-xs font-semibold text-muted"
+    >
+      {initials || "?"}
+    </span>
   );
 }
 
@@ -261,10 +418,12 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section className={cx("rounded-lg border border-line bg-surface p-4 md:p-5", className)}>
+    <section
+      className={cx("rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6", className)}
+    >
       {(title || action) && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className="text-base font-extrabold">{title}</h2>}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          {title && <h2 className="text-lg font-semibold tracking-tight">{title}</h2>}
           {action}
         </div>
       )}
@@ -273,10 +432,21 @@ export function Card({
   );
 }
 
-export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-extrabold">{title}</h1>
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 lg:mb-8">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted sm:text-base">{description}</p>}
+      </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );
@@ -284,17 +454,24 @@ export function PageHeader({ title, actions }: { title: string; actions?: ReactN
 
 export function EmptyState({
   title,
+  icon,
   children,
   action,
 }: {
   title: string;
+  icon?: ReactNode;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-field px-6 py-12 text-center">
-      <p className="font-extrabold">{title}</p>
-      <p className="mx-auto mb-5 mt-1 max-w-md text-sm text-muted">{children}</p>
+    <div className="flex flex-col items-center rounded-2xl border border-line bg-surface px-6 py-14 text-center shadow-card">
+      {icon && (
+        <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-lime text-on-lime [&>svg]:size-6">
+          {icon}
+        </span>
+      )}
+      <p className="text-lg font-semibold tracking-tight">{title}</p>
+      <p className="mb-6 mt-1 max-w-sm text-pretty text-sm text-muted">{children}</p>
       {action}
     </div>
   );

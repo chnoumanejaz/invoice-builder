@@ -27,6 +27,15 @@ export function addDays(iso: string, days: number): string {
   return new Date(toUtc(iso) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
+/** The same day next month, or the month's last day when it is shorter. */
+export function nextMonthOn(iso: string, day: number): string {
+  const [year, month] = iso.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
+export const dayOfMonth = (iso: string): number => Number(iso.slice(8));
+
 export function daysBetween(from: string, to: string): number {
   return Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 }

@@ -42,18 +42,19 @@ export function InvoicePreview({ view }: { view: InvoiceView }) {
       ref={frame}
       role="region"
       aria-label="Invoice preview"
-      className="overflow-hidden"
+      className="overflow-hidden rounded-sm shadow-float"
       style={{ height: fit.height || undefined }}
     >
       <div
         ref={page}
-        className="border border-line bg-white"
+        className="bg-white"
         style={{
           width: pt(pageWidth),
           minHeight: pt(THEME.pageHeight[view.paper]),
           padding: `${pt(24)} ${pt(THEME.margin)} ${pt(40)}`,
           transform: `scale(${fit.scale})`,
           transformOrigin: "top left",
+          fontFamily: "var(--font-lato), sans-serif",
           fontSize: pt(size.body),
           lineHeight: 1.2,
           color: THEME.text,

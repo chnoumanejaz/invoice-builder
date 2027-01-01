@@ -99,6 +99,15 @@ export const invoiceSchema = z.object({
   notes: text,
   terms: text,
   createdAt: z.number(),
+  /**
+   * Set on the newest invoice of a monthly series. `day` is the wanted day of
+   * the month, so a series on the 31st returns to the 31st after February.
+   * Defaulted because data saved before this feature does not have it.
+   */
+  repeat: z
+    .object({ day: z.number().int().min(1).max(31) })
+    .nullable()
+    .default(null),
 });
 
 export const dataSchema = z.object({

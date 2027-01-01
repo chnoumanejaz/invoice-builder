@@ -176,11 +176,7 @@ function InvoicePdf({ view }: { view: InvoiceView }) {
 
         <View style={s.summary} wrap={false}>
           <View style={[s.summaryBand, band]}>
-            <Svg
-              width={CHART_ICON.width}
-              height={CHART_ICON.height}
-              viewBox={CHART_ICON.viewBox}
-            >
+            <Svg width={CHART_ICON.width} height={CHART_ICON.height} viewBox={CHART_ICON.viewBox}>
               {CHART_ICON.bars.map(([x, y, width, height], index) => (
                 <Rect key={index} {...{ x, y, width, height }} fill={view.accentText} />
               ))}

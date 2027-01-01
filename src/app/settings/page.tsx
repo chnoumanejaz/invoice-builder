@@ -1,11 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, ImagePlus, Trash2, Upload } from "lucide-react";
+import { Download, ImagePlus, KeyRound, Trash2, Upload } from "lucide-react";
+import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { CurrencyOptions } from "@/components/CurrencyOptions";
 import {
   Button,
-  Card,
   Field,
   NumberField,
   PageHeader,
@@ -44,14 +44,13 @@ export default function SettingsPage() {
     update({ business: { ...business, ...patch } });
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader title="Settings" />
-      <p className="-mt-4 mb-6 text-sm text-muted">
-        Changes save as you type and apply to new invoices. Invoices you already made keep their own
-        details.
-      </p>
-      <div className="grid gap-6">
-        <Card title="Your details">
+    <div className="mx-auto max-w-5xl">
+      <PageHeader
+        title="Settings"
+        description="Changes save as you type and apply to new invoices. Older invoices keep their own details."
+      />
+      <div className="grid gap-5 lg:gap-6">
+        <Section title="Your details" description="Who the invoice is from.">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label="Your name or business name"
@@ -86,9 +85,9 @@ export default function SettingsPage() {
               onValue={(taxId) => patchBusiness({ taxId })}
             />
           </div>
-        </Card>
+        </Section>
 
-        <Card title="Appearance">
+        <Section title="Appearance" description="How your invoices look.">
           <div className="grid gap-5 sm:grid-cols-2">
             <LogoField />
             <SelectField
@@ -101,9 +100,9 @@ export default function SettingsPage() {
             </SelectField>
             <AccentField />
           </div>
-        </Card>
+        </Section>
 
-        <Card title="Invoice numbers">
+        <Section title="Invoice numbers" description="Each new invoice takes the next number.">
           <div className="grid gap-4 sm:grid-cols-3">
             <TextField
               label="Prefix (optional)"
@@ -129,13 +128,16 @@ export default function SettingsPage() {
               ))}
             </SelectField>
           </div>
-          <p className="mt-3 text-sm text-muted">
+          <p className="mt-4 text-sm text-muted">
             Your next invoice will be{" "}
-            <span className="text-ink">{nextInvoiceNumber(settings, invoices)}</span>.
+            <span className="font-medium text-ink">{nextInvoiceNumber(settings, invoices)}</span>.
           </p>
-        </Card>
+        </Section>
 
-        <Card title="Defaults for new invoices">
+        <Section
+          title="Defaults for new invoices"
+          description="Filled in for you, and editable on each invoice."
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField
               label="Currency"
@@ -182,11 +184,45 @@ export default function SettingsPage() {
               onValue={(terms) => update({ terms })}
             />
           </div>
-        </Card>
+        </Section>
 
-        <DataCard />
+        <PasswordSection />
+        <DataSection />
       </div>
     </div>
+  );
+}
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-4 rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-6 lg:grid-cols-[14rem_1fr] lg:gap-10">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <p className="mt-1 text-pretty text-sm text-muted">{description}</p>
+      </div>
+      <div className="min-w-0">{children}</div>
+    </section>
+  );
+}
+
+function PasswordSection() {
+  const [isChanging, setIsChanging] = useState(false);
+  return (
+    <Section title="Password" description="Asked for each time you open the app in a new tab.">
+      <Button variant="secondary" onClick={() => setIsChanging(true)}>
+        <KeyRound className="size-4" aria-hidden />
+        Change password
+      </Button>
+      {isChanging && <ChangePasswordDialog onClose={() => setIsChanging(false)} />}
+    </Section>
   );
 }
 
@@ -197,13 +233,13 @@ function LogoField() {
 
   return (
     <div>
-      <p className="mb-1 text-sm text-muted">Logo (replaces your name at the top)</p>
+      <p className="mb-1.5 text-sm font-medium">Logo (replaces your name at the top)</p>
       {logo && (
         // eslint-disable-next-line @next/next/no-img-element -- inline data URL
         <img
           src={logo}
           alt="Your logo"
-          className="mb-3 max-h-20 max-w-full rounded border border-line p-2"
+          className="mb-3 max-h-20 max-w-full rounded-xl border border-line bg-white p-2"
         />
       )}
       <div className="flex gap-2">
@@ -245,7 +281,7 @@ function AccentField() {
   const update = useStore((s) => s.updateSettings);
   return (
     <div className="sm:col-span-2">
-      <p className="mb-2 text-sm text-muted">Accent color</p>
+      <p className="mb-2 text-sm font-medium">Accent color</p>
       <div className="flex flex-wrap items-center gap-2">
         {ACCENTS.map(([color, name]) => (
           <button
@@ -256,8 +292,8 @@ function AccentField() {
             aria-pressed={accent === color}
             onClick={() => update({ accent: color })}
             className={cx(
-              "size-9 rounded-md border border-field",
-              accent === color && "ring-2 ring-primary ring-offset-2",
+              "size-10 rounded-full border border-field",
+              accent === color && "ring-2 ring-link ring-offset-2 ring-offset-surface",
             )}
             style={{ backgroundColor: color }}
           />
@@ -270,7 +306,7 @@ function AccentField() {
               title="Custom color"
               value={accent}
               onChange={(event) => update({ accent: event.target.value })}
-              className="ml-2 h-9 w-14 cursor-pointer rounded-md border border-field bg-surface p-1"
+              className="h-10 w-14 cursor-pointer rounded-xl border border-field bg-surface p-1"
             />
           )}
         </Field>
@@ -279,7 +315,7 @@ function AccentField() {
   );
 }
 
-function DataCard() {
+function DataSection() {
   const replaceAll = useStore((s) => s.replaceAll);
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<AppData | null>(null);
@@ -294,10 +330,14 @@ function DataCard() {
   };
 
   return (
-    <Card title="Your data">
-      <p className="mb-4 text-sm text-muted">
-        Everything is stored only in this browser. Clearing browsing data deletes it, so export a
-        backup now and then. A backup also moves your data to another device.
+    <Section
+      title="Your data"
+      description="Stored only in this browser, encrypted with your password."
+    >
+      <p className="mb-5 text-sm text-muted">
+        Clearing browsing data deletes everything, so export a backup now and then. It also rescues
+        you if you forget your password. The backup file itself is not encrypted, so keep it
+        somewhere private.
       </p>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={exportBackup}>
@@ -379,7 +419,7 @@ function DataCard() {
           </div>
         </Dialog>
       )}
-    </Card>
+    </Section>
   );
 }
 

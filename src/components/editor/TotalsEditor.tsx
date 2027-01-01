@@ -62,7 +62,7 @@ export function TotalsEditor({
           {extras.map((extra) => (
             <li
               key={extra.id}
-              className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:grid-cols-[1.6fr_1fr_1fr_auto]"
+              className="grid grid-cols-[1fr_1fr_auto] items-end gap-x-2 gap-y-3 max-sm:rounded-2xl max-sm:bg-sunken/60 max-sm:p-3 sm:grid-cols-[1.6fr_1fr_1fr_auto]"
             >
               <TextField
                 label="Label"
@@ -74,7 +74,9 @@ export function TotalsEditor({
               <SelectField
                 label="Type"
                 value={extra.kind}
-                onValue={(kind) => replace({ ...extra, kind: kind === "deduct" ? "deduct" : "add" })}
+                onValue={(kind) =>
+                  replace({ ...extra, kind: kind === "deduct" ? "deduct" : "add" })
+                }
               >
                 <option value="add">Add (+)</option>
                 <option value="deduct">Deduct (−)</option>
@@ -111,7 +113,7 @@ export function TotalsEditor({
       </Button>
       <p className="mt-3 text-sm text-muted">Extras are added after tax and are not taxed.</p>
 
-      <p className="mt-4 flex justify-between border-t border-line pt-4 text-lg font-extrabold">
+      <p className="mt-5 flex flex-wrap justify-between gap-x-4 border-t border-line pt-5 text-xl font-semibold tracking-tight">
         <span>Total</span>
         <span className="tabular-nums">{formatMoney(total, currency)}</span>
       </p>

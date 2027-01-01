@@ -6,8 +6,16 @@ import { addDays, daysBetween, isIsoDate } from "./dates";
 import { duplicateOf, emptyData, isBlankDraft, newInvoice, newLineItem } from "./defaults";
 import { unprintableCharacters } from "./font-coverage";
 import { buildInvoiceView, displayStatus, invoiceFileName } from "./invoice-view";
-import { CURRENCIES, formatMoney, formatUnitPrice, parseNumber, roundTo } from "./money";
+import {
+  CURRENCIES,
+  formatExactPrice,
+  formatMoney,
+  formatUnitPrice,
+  parseNumber,
+  roundTo,
+} from "./money";
 import { nextInvoiceNumber } from "./numbering";
+import { nextInSeries, upcomingInvoices } from "./repeat";
 import { dataSchema, type Extra, type Invoice, type LineItem } from "./schema";
 
 const line = (quantity: number, unitPrice: number, taxRate = 0): LineItem => ({
@@ -39,6 +47,11 @@ describe("calculateInvoice", () => {
       { label: "Tax", value: "$ 0.00" },
       { label: "Total", value: "$ 200.00" },
     ]);
+  });
+
+  it("prints 41.66 but calculates with 41.6666", () => {
+    const view = buildInvoiceView(invoice({ items: [line(30, 41.6666)] }), {});
+    expect(view.rows[0]).toMatchObject({ unitPrice: "$ 41.66", total: "$ 1,250.00" });
   });
 
   it("taxes each line on its discounted amount", () => {
@@ -83,9 +96,7 @@ describe("calculateInvoice", () => {
   });
 
   it("rounds to whole units for currencies without decimals", () => {
-    const totals = calculateInvoice(
-      invoice({ currency: "JPY", items: [line(3, 33.5, 10)] }),
-    );
+    const totals = calculateInvoice(invoice({ currency: "JPY", items: [line(3, 33.5, 10)] }));
     expect(totals).toMatchObject({ subtotal: 101, tax: 10, total: 111 });
   });
 
@@ -108,10 +119,24 @@ describe("money", () => {
     expect(formatMoney(1.5, "KWD")).toBe("KWD 1.500");
   });
 
-  it("keeps small unit prices but rounds derived ones", () => {
-    expect(formatUnitPrice(0.005, "USD")).toBe("$ 0.005");
+  it("cuts printed unit prices to two decimals without rounding up", () => {
+    expect(formatUnitPrice(41.6666, "USD")).toBe("$ 41.66");
+    expect(formatUnitPrice(1250 / 30, "USD")).toBe("$ 41.66");
     expect(formatUnitPrice(200 / 15, "USD")).toBe("$ 13.33");
     expect(formatUnitPrice(40, "USD")).toBe("$ 40.00");
+    expect(formatUnitPrice(1234.5, "USD")).toBe("$ 1,234.50");
+  });
+
+  it("never loses a cent from an exact price", () => {
+    for (let cents = 0; cents <= 20000; cents++) {
+      const text = formatUnitPrice(cents / 100, "USD").replace(/[$ ,]/g, "");
+      expect(text).toBe((cents / 100).toFixed(2));
+    }
+  });
+
+  it("shows the price as entered inside the app", () => {
+    expect(formatExactPrice(41.6666, "USD")).toBe("$ 41.6666");
+    expect(formatExactPrice(40, "USD")).toBe("$ 40.00");
   });
 
   it.each([
@@ -201,8 +226,46 @@ describe("invoices", () => {
   });
 });
 
+describe("monthly repeat", () => {
+  const monthly = invoice({
+    number: "0001",
+    issueDate: "2026-01-31",
+    dueDate: "2026-02-02",
+    items: [line(1, 10)],
+    repeat: { day: 31 },
+  });
+
+  it("follows month lengths and returns to the original day", () => {
+    const data = { ...emptyData(), invoices: [monthly] };
+    const february = nextInSeries(monthly, data)!;
+    expect(february).toMatchObject({
+      number: "0002",
+      status: "draft",
+      issueDate: "2026-02-28",
+      dueDate: "2026-03-02",
+      repeat: { day: 31 },
+    });
+    expect(nextInSeries(february, data)!.issueDate).toBe("2026-03-31");
+    expect(nextInSeries({ ...monthly, issueDate: "2026-12-31" }, data)!.issueDate).toBe(
+      "2027-01-31",
+    );
+  });
+
+  it("offers an invoice from its date onwards", () => {
+    const isDue = (today: string) => upcomingInvoices([monthly, invoice({})], today)[0].isDue;
+    expect(isDue("2026-02-27")).toBe(false);
+    expect(isDue("2026-02-28")).toBe(true);
+  });
+
+  it("is not copied by a manual duplicate", () => {
+    expect(duplicateOf(monthly, emptyData()).repeat).toBeNull();
+    expect(nextInSeries({ ...monthly, repeat: null }, emptyData())).toBeNull();
+  });
+});
+
 describe("font coverage", () => {
-  const warningsFor = (notes: string) => unprintableCharacters(buildInvoiceView(invoice({ notes }), {}));
+  const warningsFor = (notes: string) =>
+    unprintableCharacters(buildInvoiceView(invoice({ notes }), {}));
 
   it("reports only what the PDF would drop", () => {
     expect(warningsFor("Zoë Łukasz – Ωμέγα Привет\nline two\t“ok”")).toEqual([]);
@@ -219,6 +282,12 @@ describe("backup", () => {
 
   it("round-trips", () => {
     expect(parseBackup(serializeBackup(data))).toEqual(data);
+  });
+
+  it("accepts backups made before monthly repeat existed", () => {
+    const old = JSON.parse(serializeBackup(data));
+    delete old.data.invoices[0].repeat;
+    expect(parseBackup(JSON.stringify(old))).toEqual(data);
   });
 
   it("rejects files that are not backups", () => {

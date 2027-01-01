@@ -69,7 +69,7 @@ export function getCurrency(code: string): Currency {
 export function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   const scaled = Math.abs(value) * factor;
-  return ((Math.sign(value) * Math.round(scaled * (1 + 1e-12))) / factor) || 0;
+  return (Math.sign(value) * Math.round(scaled * (1 + 1e-12))) / factor || 0;
 }
 
 function group(value: number, minDecimals: number, maxDecimals: number): string {
@@ -87,18 +87,21 @@ export function formatMoney(value: number, code: string): string {
 }
 
 /**
- * Unit prices keep up to four decimals when they were entered that way
- * (0.005 per call), but a price worked out from a total (200 / 15) is shown
- * rounded to the currency.
+ * Unit price as printed on an invoice: extra decimals are cut off, not rounded,
+ * so 41.6666 prints as 41.66. Totals still use the full price.
  */
 export function formatUnitPrice(value: number, code: string): string {
   const { symbol, decimals } = getCurrency(code);
-  const isExactAtFour = Math.abs(roundTo(value, 4) - value) < 1e-9;
-  return `${symbol} ${group(
-    isExactAtFour ? roundTo(value, 4) : roundTo(value, decimals),
-    decimals,
-    isExactAtFour ? Math.max(4, decimals) : decimals,
-  )}`;
+  const factor = 10 ** decimals;
+  // The nudge keeps exact prices exact: 1.15 * 100 is 114.99999999999999.
+  const cut = Math.floor(value * factor * (1 + 1e-12)) / factor;
+  return `${symbol} ${group(cut, decimals, decimals)}`;
+}
+
+/** Unit price as entered, for use inside the app. */
+export function formatExactPrice(value: number, code: string): string {
+  const { symbol, decimals } = getCurrency(code);
+  return `${symbol} ${group(roundTo(value, 4), decimals, Math.max(4, decimals))}`;
 }
 
 export function formatNumber(value: number): string {

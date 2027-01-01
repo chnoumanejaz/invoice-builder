@@ -84,6 +84,7 @@ export function newInvoice(data: AppData): Invoice {
     notes: settings.notes,
     terms: settings.terms,
     createdAt: Date.now(),
+    repeat: null,
   };
 }
 
@@ -104,6 +105,7 @@ export function duplicateOf(invoice: Invoice, data: AppData): Invoice {
     items: invoice.items.map((item) => ({ ...item, id: newId() })),
     extras: invoice.extras.map((extra) => ({ ...extra, id: newId() })),
     createdAt: Date.now(),
+    repeat: null,
   };
 }
 

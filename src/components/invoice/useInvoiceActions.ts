@@ -22,6 +22,14 @@ export function useInvoiceActions() {
       toast(`Invoice ${copy?.number} created from ${invoice.number}.`);
     },
 
+    createNext: (previous: Invoice) => {
+      const id = store().createNextInSeries(previous.id);
+      if (!id) return;
+      const next = store().invoices.find((entry) => entry.id === id);
+      router.push(editHref(id));
+      toast(`Invoice ${next?.number} created. Check any dates written in the descriptions.`);
+    },
+
     setStatus: (invoice: Invoice, status: InvoiceStatus) => {
       store().setInvoiceStatus(invoice.id, status);
       toast(`Invoice ${invoice.number} marked as ${status}.`, {
@@ -31,7 +39,8 @@ export function useInvoiceActions() {
 
     remove: (invoice: Invoice) => {
       store().deleteInvoice(invoice.id);
-      toast(`Invoice ${invoice.number} deleted.`, {
+      const stopped = invoice.repeat ? " It will no longer repeat." : "";
+      toast(`Invoice ${invoice.number} deleted.${stopped}`, {
         action: { label: "Undo", onClick: () => store().putInvoice(invoice) },
       });
     },

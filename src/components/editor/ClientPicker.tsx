@@ -39,7 +39,7 @@ export function ClientPicker({
     <div className="flex flex-wrap items-end gap-2 sm:col-span-2">
       <SelectField
         label="Client"
-        className="flex-1 basis-56"
+        className="grow basis-full sm:basis-56"
         value={client?.id ?? ""}
         onValue={(id) => select(clients.find((entry) => entry.id === id) ?? null)}
       >
@@ -54,12 +54,20 @@ export function ClientPicker({
         ))}
       </SelectField>
       {client && (
-        <Button variant="secondary" onClick={() => setDialog({ client, isNew: false })}>
+        <Button
+          variant="secondary"
+          className="max-sm:flex-1"
+          onClick={() => setDialog({ client, isNew: false })}
+        >
           <Pencil className="size-4" aria-hidden />
           Edit
         </Button>
       )}
-      <Button variant="secondary" onClick={() => setDialog({ client: emptyClient(), isNew: true })}>
+      <Button
+        variant="secondary"
+        className="max-sm:flex-1"
+        onClick={() => setDialog({ client: emptyClient(), isNew: true })}
+      >
         <Plus className="size-4" aria-hidden />
         New client
       </Button>
