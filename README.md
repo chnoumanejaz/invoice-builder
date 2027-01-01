@@ -3,7 +3,7 @@
 Create, save and download invoices in the browser. There is no backend and no account: your
 details, clients and invoices are kept in this browser's `localStorage`.
 
-## Features 
+## Features  tgg
 
 - Set up your details, logo, accent color, tax, currency, numbering and bank details once
 - Saved clients and saved items, picked from a list
